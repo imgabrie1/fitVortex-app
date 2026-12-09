@@ -73,6 +73,7 @@ const SelectedMicro = ({
     replaceExerciseInWorkout,
     reorderExercisesInWorkout,
     modifyWorkoutInMicro,
+    upsertExerciseNote,
   } = useContext(UserContext);
 
   const [micro, setMicro] = useState<MicroCycle | null>(null);
@@ -345,7 +346,7 @@ const SelectedMicro = ({
             const sets = groupedByExercise[exerciseId] || [];
             return {
               exerciseId,
-              notes: we.notes || "",
+              notes: registeringWorkout.notesMap?.[exerciseId] ?? "",
               is_unilateral:
                 typeof we.is_unilateral === "boolean"
                   ? we.is_unilateral
@@ -380,7 +381,7 @@ const SelectedMicro = ({
 
               return {
                 exerciseId: we.exercise.id,
-                notes: we.notes || "",
+                notes: registeringWorkout.notesMap?.[we.exercise.id] ?? "",
                 is_unilateral:
                   typeof we.is_unilateral === "boolean"
                     ? we.is_unilateral
@@ -807,6 +808,37 @@ const SelectedMicro = ({
     [registeringWorkout, reorderExercisesInWorkout, loadMicro, microId],
   );
 
+  // ==================== SALVAR NOTA POR MICROCICLO ====================
+  const handleSaveExerciseNote = useCallback(
+    async (exerciseId: string, notes: string) => {
+      if (!registeringWorkout) return;
+      try {
+        await upsertExerciseNote!(
+          microId,
+          registeringWorkout.workout.id,
+          exerciseId,
+          notes,
+        );
+        setRegisteringWorkout((prev: any) => {
+          if (!prev) return prev;
+          const nextNotesMap = { ...(prev.notesMap ?? {}) };
+          if (notes.trim()) {
+            nextNotesMap[exerciseId] = notes.trim();
+          } else {
+            delete nextNotesMap[exerciseId];
+          }
+          return {
+            ...prev,
+            notesMap: nextNotesMap,
+          };
+        });
+      } catch (err: any) {
+        Alert.alert("Erro", err.message || "Não foi possível salvar a nota.");
+      }
+    },
+    [registeringWorkout, upsertExerciseNote, microId],
+  );
+
   const handleAddExerciseToWorkout = useCallback((workoutName: string) => {
     setTargetWorkoutName(workoutName);
     setStage(STAGE.ADD_EXERCISE);
@@ -826,6 +858,7 @@ const SelectedMicro = ({
     ({ item, drag, isActive }: RenderItemParams<any>) => (
       <WorkoutItem
         item={item}
+        microCycleName={micro?.microCycleName}
         drag={drag}
         isActive={isActive}
         onAddExercise={handleAddExerciseToWorkout}
@@ -836,6 +869,7 @@ const SelectedMicro = ({
       />
     ),
     [
+      micro?.microCycleName,
       handleAddExerciseToWorkout,
       handleEditWorkout,
       handleDeleteWorkout,
@@ -929,6 +963,8 @@ const SelectedMicro = ({
                   workoutName={selectedWorkoutName}
                   workoutImageUrl={selectedWorkoutImage}
                   onBack={onBackModal}
+                  onSaveExerciseNote={handleSaveExerciseNote}
+                  previousNotesMap={registeringWorkout.previousNotesMap}
                 />
               </View>
             </Modal>

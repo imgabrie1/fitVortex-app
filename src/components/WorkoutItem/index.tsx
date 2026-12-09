@@ -5,9 +5,11 @@ import ItemOptionsMenu from "../ItemOptionsMenu";
 import AppText from "../AppText";
 import { styles } from "./styles";
 import CustomAlertOneOption from "../AlertOneOptions";
+import { PreviousExerciseNote } from "@/contexts/User/interface";
 
 interface WorkoutItemProps {
   item: any;
+  microCycleName?: string;
   drag: () => void;
   isActive: boolean;
   onAddExercise: (workoutName: string) => void;
@@ -20,6 +22,7 @@ interface WorkoutItemProps {
 const WorkoutItem = memo(
   ({
     item,
+    microCycleName,
     drag,
     isActive,
     onAddExercise,
@@ -35,6 +38,10 @@ const WorkoutItem = memo(
     const sets = Array.isArray(item.sets) ? item.sets : [];
     const isSkipped = item.isSkipped;
     const hasSets = sets.length > 0;
+
+    const cycleItemNotesMap: Record<string, string> = item.notesMap ?? {};
+    const previousNotesMap: Record<string, PreviousExerciseNote[]> =
+      item.previousNotesMap ?? {};
 
     const handleCardPress = () => {
       if (isSkipped) {
@@ -138,10 +145,9 @@ const WorkoutItem = memo(
                 {sortedSetsByExercise.map(([exId, arr]) => {
                   const exName = arr[0]?.exercise?.name ?? "Exercício";
                   const exImage = arr[0]?.exercise?.imageURL;
-                  const workoutExercise = workoutExercises.find(
-                    (we: any) => we.exercise.id === exId,
-                  );
-                  const workoutExerciseNotes = workoutExercise?.notes;
+
+                  const workoutExerciseNotes = cycleItemNotesMap[exId] ?? null;
+                  const pastExerciseNotes = previousNotesMap[exId] ?? [];
 
                   return (
                     <View key={exId} style={styles.exerciseItem}>
@@ -156,9 +162,18 @@ const WorkoutItem = memo(
 
                       <View style={styles.infoWorkoutWrapp}>
                         <AppText style={styles.exerciseName}>{exName}</AppText>
+                        {pastExerciseNotes.map((pn, idx) => (
+                          <AppText
+                            key={`${pn.microCycleId}-${idx}`}
+                            style={styles.notes}
+                          >
+                            {pn.microCycleName}: {pn.notes}
+                          </AppText>
+                        ))}
                         {workoutExerciseNotes ? (
                           <AppText style={styles.notes}>
-                            Nota: {workoutExerciseNotes}
+                            {microCycleName || "Atual"}:{" "}
+                            {workoutExerciseNotes}
                           </AppText>
                         ) : null}
 

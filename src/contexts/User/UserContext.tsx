@@ -711,7 +711,6 @@ export const AuthProvider = ({ children }: Props) => {
       newExerciseId: string;
       targetSets: number;
       is_unilateral?: boolean;
-      notes?: string | null;
     },
   ): Promise<any> => {
     assertUser();
@@ -767,7 +766,6 @@ export const AuthProvider = ({ children }: Props) => {
             newExerciseId: string;
             targetSets: number;
             is_unilateral?: boolean;
-            notes?: string | null;
           }
         | { type: "REORDER"; orderedExerciseIds: string[] }
         | {
@@ -775,7 +773,6 @@ export const AuthProvider = ({ children }: Props) => {
             exerciseId: string;
             targetSets: number;
             is_unilateral?: boolean;
-            notes?: string | null;
           };
     },
   ): Promise<any> => {
@@ -803,7 +800,6 @@ export const AuthProvider = ({ children }: Props) => {
       exerciseId: string;
       targetSets: number;
       is_unilateral: boolean;
-      notes?: string;
     }[],
   ) => {
     assertUser();
@@ -851,6 +847,20 @@ export const AuthProvider = ({ children }: Props) => {
     }
   };
 
+  const upsertExerciseNote = async (
+    microCycleId: string,
+    workoutId: string,
+    exerciseId: string,
+    notes: string | null,
+  ) => {
+    assertUser();
+    const { data } = await api.patch(
+      `/microcycle/${microCycleId}/workouts/${workoutId}/notes`,
+      { exerciseId, notes },
+    );
+    return data;
+  };
+
   return (
     <UserContext.Provider
       value={{
@@ -891,6 +901,7 @@ export const AuthProvider = ({ children }: Props) => {
         replaceExerciseInWorkout,
         reorderExercisesInWorkout,
         modifyWorkoutInMicro,
+        upsertExerciseNote,
       }}
     >
       {children}

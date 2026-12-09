@@ -13,8 +13,8 @@ export const style = StyleSheet.create({
   },
   button: {
     width: "100%",
-    paddingVertical: 12,
-    paddingHorizontal: 12,
+    paddingVertical: 8,
+    paddingHorizontal: 8,
     justifyContent: "center",
     alignItems: "center",
     backgroundColor: themas.Colors.primary,
