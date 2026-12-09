@@ -6,6 +6,7 @@ import {
   TouchableOpacity,
   Alert,
   Modal,
+  ScrollView,
 } from "react-native";
 import { Controller } from "react-hook-form";
 import DraggableFlatList, {
@@ -24,7 +25,7 @@ import ExerciseOptionsMenu from "@/components/ExerciseOptionsMenu";
 import CustomAlertTwoOptions from "@/components/AlertTwoOptions";
 import ExerciseSelector from "@/components/ExerciseSelector";
 import AddExerciseForm from "@/components/AddExerciseForm";
-import { Exercise } from "@/contexts/User/interface";
+import { Exercise, PreviousExerciseNote } from "@/contexts/User/interface";
 import BackAndTitle from "@/components/BackAndTitle";
 
 interface RegisterWorkoutFormProps {
@@ -49,15 +50,20 @@ interface RegisterWorkoutFormProps {
       exerciseId: string;
       targetSets: number;
       is_unilateral: boolean;
-      notes?: string;
     }[],
   ) => Promise<any>;
   onRemoveExercise: (exerciseId: string) => Promise<void>;
   onReplaceExercise: (
     oldExerciseId: string,
-    newExercise: { exerciseId: string; targetSets: number; is_unilateral: boolean },
+    newExercise: {
+      exerciseId: string;
+      targetSets: number;
+      is_unilateral: boolean;
+    },
   ) => Promise<void>;
   onReorderExercises: (orderedExerciseIds: string[]) => Promise<void>;
+  onSaveExerciseNote?: (exerciseId: string, notes: string) => Promise<void>;
+  previousNotesMap?: Record<string, PreviousExerciseNote[]>;
   workoutName?: string | null;
   workoutImageUrl?: string | null;
   onBack?: () => void;
@@ -83,6 +89,8 @@ export const RegisterWorkoutForm = ({
   onRemoveExercise,
   onReplaceExercise,
   onReorderExercises,
+  onSaveExerciseNote,
+  previousNotesMap,
   workoutName,
   workoutImageUrl,
   onBack,
@@ -112,11 +120,18 @@ export const RegisterWorkoutForm = ({
   const [simulatedReps, setSimulatedReps] = useState<number>(0);
 
   const [removeAlertVisible, setRemoveAlertVisible] = useState(false);
+  const [historyNotesModal, setHistoryNotesModal] = useState<{
+    exerciseName: string;
+    notes: PreviousExerciseNote[];
+  } | null>(null);
   const [exerciseToRemove, setExerciseToRemove] = useState<string | null>(null);
   const [showReplaceSelector, setShowReplaceSelector] = useState(false);
   const [showReplaceForm, setShowReplaceForm] = useState(false);
-  const [exerciseToReplace, setExerciseToReplace] = useState<string | null>(null);
-  const [selectedReplacement, setSelectedReplacement] = useState<Exercise | null>(null);
+  const [exerciseToReplace, setExerciseToReplace] = useState<string | null>(
+    null,
+  );
+  const [selectedReplacement, setSelectedReplacement] =
+    useState<Exercise | null>(null);
   const [replacementTargetSets, setReplacementTargetSets] = useState<number>(3);
 
   const [unilateralOverrides, setUnilateralOverrides] = useState<
@@ -497,8 +512,7 @@ export const RegisterWorkoutForm = ({
       (s: any) => s.side && s.side !== "both",
     );
     const prevWasUni =
-      prevHadUniSets ||
-      (originalUnilateralRef.current[exerciseId] ?? false);
+      prevHadUniSets || (originalUnilateralRef.current[exerciseId] ?? false);
     const currentIsUni = getUnilateral(exerciseId);
 
     if (prevWasUni === currentIsUni) {
@@ -581,7 +595,10 @@ export const RegisterWorkoutForm = ({
     try {
       await onRemoveExercise(exerciseToRemove);
     } catch (err: any) {
-      Alert.alert("Erro", err.message || "Não foi possível remover o exercício.");
+      Alert.alert(
+        "Erro",
+        err.message || "Não foi possível remover o exercício.",
+      );
     }
     setExerciseToRemove(null);
   };
@@ -613,7 +630,10 @@ export const RegisterWorkoutForm = ({
     try {
       await onReplaceExercise(exerciseToReplace, formData);
     } catch (err: any) {
-      Alert.alert("Erro", err.message || "Não foi possível substituir o exercício.");
+      Alert.alert(
+        "Erro",
+        err.message || "Não foi possível substituir o exercício.",
+      );
     }
     setExerciseToReplace(null);
     setSelectedReplacement(null);
@@ -659,9 +679,7 @@ export const RegisterWorkoutForm = ({
         ? targetSets
         : parseInt(targetSets, 10) || 0;
 
-    const actualNumberOfSets = isUnilateral
-      ? numberOfSets * 2
-      : numberOfSets;
+    const actualNumberOfSets = isUnilateral ? numberOfSets * 2 : numberOfSets;
 
     const completedSetsCount = Array.from({
       length: actualNumberOfSets,
@@ -690,15 +708,25 @@ export const RegisterWorkoutForm = ({
             <View style={styles.infoHeaderExercise}>
               <Image
                 source={{ uri: getExerciseImg(exerciseId) }}
-                style={[
-                  styles.img,
-                  allSetsCompleted && styles.imgExerciseDone,
-                ]}
+                style={[styles.img, allSetsCompleted && styles.imgExerciseDone]}
                 resizeMode="cover"
               />
               <View style={[styles.nameAndSetsWrapp, { flex: 1 }]}>
-                <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-                  <View style={{ flexDirection: "row", alignItems: "center", flex: 1, flexWrap: "wrap" }}>
+                <View
+                  style={{
+                    flexDirection: "row",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                  }}
+                >
+                  <View
+                    style={{
+                      flexDirection: "row",
+                      alignItems: "center",
+                      flex: 1,
+                      flexWrap: "wrap",
+                    }}
+                  >
                     <AppText
                       style={[
                         styles.exerciseName,
@@ -715,11 +743,33 @@ export const RegisterWorkoutForm = ({
                     )}
                   </View>
 
-                  <ExerciseOptionsMenu
-                    onRemove={() => handleRemovePress(exerciseId)}
-                    onReplace={() => handleReplacePress(exerciseId)}
-                    triggerStyle={{ padding: 6 }}
-                  />
+                  <View style={{ flexDirection: "row", alignItems: "center" }}>
+                    {(previousNotesMap?.[exerciseId]?.length ?? 0) > 0 && (
+                      <TouchableOpacity
+                        onPress={(e) => {
+                          e.stopPropagation();
+                          setHistoryNotesModal({
+                            exerciseName: getExerciseName(exerciseId),
+                            notes: previousNotesMap![exerciseId],
+                          });
+                        }}
+                        style={styles.historyNoteButton}
+                        hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                      >
+                        <MaterialIcons
+                          name="sticky-note-2"
+                          size={18}
+                          color={themas.Colors.secondary}
+                        />
+                      </TouchableOpacity>
+                    )}
+
+                    <ExerciseOptionsMenu
+                      onRemove={() => handleRemovePress(exerciseId)}
+                      onReplace={() => handleReplacePress(exerciseId)}
+                      triggerStyle={{ padding: 6 }}
+                    />
+                  </View>
                 </View>
 
                 <AppText
@@ -771,7 +821,12 @@ export const RegisterWorkoutForm = ({
                       placeholder="Notas..."
                       placeholderTextColor={themas.Colors.lightGray}
                       cursorColor={themas.Colors.secondary}
-                      onBlur={onBlur}
+                      onBlur={() => {
+                        onBlur();
+                        if (onSaveExerciseNote) {
+                          onSaveExerciseNote(exerciseId, value ?? "");
+                        }
+                      }}
                       onChangeText={onChange}
                       value={value}
                       keyboardType="default"
@@ -951,8 +1006,7 @@ export const RegisterWorkoutForm = ({
                             </TouchableOpacity>
                           </View>
                         </View>
-                        {errors.exercises?.[index]?.sets?.[setIndex]
-                          ?.reps && (
+                        {errors.exercises?.[index]?.sets?.[setIndex]?.reps && (
                           <AppText style={{}}>
                             {
                               errors.exercises[index].sets[setIndex].reps
@@ -983,7 +1037,7 @@ export const RegisterWorkoutForm = ({
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
-    <View style={[styles.container, { flex: 1 }]}>
+      <View style={[styles.container, { flex: 1 }]}>
         <DraggableFlatList
           data={fields}
           keyExtractor={(item) => item.id}
@@ -1035,7 +1089,6 @@ export const RegisterWorkoutForm = ({
                           we.is_unilateral ??
                           we.exercise?.default_unilateral ??
                           false,
-                        notes: we.notes ?? undefined,
                       }),
                     );
                     try {
@@ -1060,7 +1113,9 @@ export const RegisterWorkoutForm = ({
                     {isExpanded ? "MENOS OPÇÕES" : "MAIS OPÇÕES"}
                   </AppText>
                   <MaterialIcons
-                    name={isExpanded ? "keyboard-arrow-up" : "keyboard-arrow-down"}
+                    name={
+                      isExpanded ? "keyboard-arrow-up" : "keyboard-arrow-down"
+                    }
                     size={20}
                     color={themas.Colors.secondary}
                   />
@@ -1078,7 +1133,9 @@ export const RegisterWorkoutForm = ({
                       size={20}
                       color={themas.Colors.red}
                     />
-                    <AppText style={styles.skipButtonText}>PULAR TREINO</AppText>
+                    <AppText style={styles.skipButtonText}>
+                      PULAR TREINO
+                    </AppText>
                   </TouchableOpacity>
                 )}
               </View>
@@ -1095,7 +1152,9 @@ export const RegisterWorkoutForm = ({
           <View style={styles.modalOverlay}>
             <View style={styles.modalContainer}>
               <View style={styles.modalHeader}>
-                <AppText style={styles.modalTitle}>Calculadora de Volume</AppText>
+                <AppText style={styles.modalTitle}>
+                  Calculadora de Volume
+                </AppText>
                 <TouchableOpacity
                   style={styles.modalCloseButton}
                   onPress={() => setShowVolumeModal(false)}
@@ -1237,7 +1296,9 @@ export const RegisterWorkoutForm = ({
                         style={[styles.modalButton, styles.modalCancelButton]}
                         onPress={() => setShowVolumeModal(false)}
                       >
-                        <AppText style={styles.modalCancelButtonText}>OK</AppText>
+                        <AppText style={styles.modalCancelButtonText}>
+                          OK
+                        </AppText>
                       </TouchableOpacity>
 
                       {(() => {
@@ -1249,7 +1310,10 @@ export const RegisterWorkoutForm = ({
                           simulatedWeight,
                           simulatedReps,
                         );
-                        const status = getVolumeStatus(originalVolume, newVolume);
+                        const status = getVolumeStatus(
+                          originalVolume,
+                          newVolume,
+                        );
 
                         let applyColor = themas.Colors.secondary;
                         if (status === "increase") {
@@ -1335,6 +1399,50 @@ export const RegisterWorkoutForm = ({
           />
         </Modal>
 
+        <Modal
+          visible={!!historyNotesModal}
+          animationType="fade"
+          transparent={true}
+          onRequestClose={() => setHistoryNotesModal(null)}
+        >
+          <View style={styles.historyModalOverlay}>
+            <View style={styles.historyModalContent}>
+              <View style={styles.historyModalHeader}>
+                <MaterialIcons
+                  name="sticky-note-2"
+                  size={22}
+                  color={themas.Colors.secondary}
+                />
+                <AppText style={styles.historyModalTitle} numberOfLines={2}>
+                  Notas anteriores - {historyNotesModal?.exerciseName}
+                </AppText>
+              </View>
+
+              <ScrollView style={styles.historyModalList}>
+                {historyNotesModal?.notes.map((item, idx) => (
+                  <View
+                    key={`${item.microCycleId}-${idx}`}
+                    style={styles.historyNoteCard}
+                  >
+                    <AppText style={styles.historyNoteMicroTitle}>
+                      {item.microCycleName}
+                    </AppText>
+                    <AppText style={styles.historyNoteText}>
+                      {item.notes}
+                    </AppText>
+                  </View>
+                ))}
+              </ScrollView>
+
+              <TouchableOpacity
+                style={styles.historyModalCloseButton}
+                onPress={() => setHistoryNotesModal(null)}
+              >
+                <AppText style={styles.historyModalCloseText}>Fechar</AppText>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </Modal>
       </View>
     </GestureHandlerRootView>
   );
