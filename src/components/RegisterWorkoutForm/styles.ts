@@ -185,7 +185,6 @@ export const styles = StyleSheet.create({
   buttonMain: {
     width: "100%",
     height: 48,
-    borderRadius: 8,
     justifyContent: "center",
     alignItems: "center",
     elevation: 2,
@@ -491,5 +490,79 @@ export const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 8,
   },
-  
+
+  historyNoteButton: {
+    padding: 6,
+    marginRight: 2,
+  },
+
+  historyModalOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(0, 0, 0, 0.65)",
+    justifyContent: "center",
+    alignItems: "center",
+    padding: 20,
+  },
+
+  historyModalContent: {
+    width: "100%",
+    maxHeight: "70%",
+    backgroundColor: themas.Colors.alternativeBlocks,
+    borderRadius: 12,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: themas.Colors.gray,
+  },
+
+  historyModalHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    marginBottom: 12,
+  },
+
+  historyModalTitle: {
+    color: themas.Colors.text,
+    fontSize: 16,
+    fontWeight: "bold",
+    flex: 1,
+  },
+
+  historyModalList: {
+    marginBottom: 14,
+  },
+
+  historyNoteCard: {
+    backgroundColor: themas.Colors.background,
+    borderRadius: 8,
+    padding: 12,
+    marginBottom: 8,
+    borderLeftWidth: 3,
+    borderLeftColor: themas.Colors.secondary,
+  },
+
+  historyNoteMicroTitle: {
+    color: themas.Colors.secondary,
+    fontSize: 13,
+    fontWeight: "bold",
+    marginBottom: 4,
+  },
+
+  historyNoteText: {
+    color: themas.Colors.text,
+    fontSize: 14,
+  },
+
+  historyModalCloseButton: {
+    backgroundColor: themas.Colors.secondary,
+    borderRadius: 8,
+    paddingVertical: 10,
+    alignItems: "center",
+  },
+
+  historyModalCloseText: {
+    color: "#FFFFFF",
+    fontSize: 15,
+    fontWeight: "bold",
+  },
 });

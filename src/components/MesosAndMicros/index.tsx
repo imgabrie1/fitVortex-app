@@ -240,9 +240,9 @@ const MesosAndMicros = ({ initialParams }: { initialParams?: any }) => {
     try {
       if (itemToDelete.type === "meso") {
         try {
-          await deleteCycles("mesocycle", itemToDelete.id);
+          await deleteCycles("macrocycle", itemToDelete.id);
         } catch (error) {
-          await deleteCycles("mesocycle", itemToDelete.id);
+          await deleteCycles("macrocycle", itemToDelete.id);
         }
         await loadMesos();
       } else {
@@ -271,7 +271,7 @@ const MesosAndMicros = ({ initialParams }: { initialParams?: any }) => {
   ) => {
     try {
       await editCycles(
-        editing.type === "meso" ? "mesocycle" : "microcycle",
+        editing.type === "meso" ? "macrocycle" : "microcycle",
         editing.id,
         data,
       );

@@ -55,6 +55,14 @@ export interface MicroCycle {
   cycleItems?: CycleItems[];
 }
 
+export interface PreviousExerciseNote {
+  microCycleId: string;
+  microCycleName: string;
+  workoutName: string;
+  notes: string;
+  createdAt: string;
+}
+
 export interface CycleItems {
   microCycle?: MicroCycle;
   id: string;
@@ -64,6 +72,8 @@ export interface CycleItems {
   workout: Workout;
   sets: Set[];
   isSkipped: boolean;
+  notesMap?: Record<string, string>;
+  previousNotesMap?: Record<string, PreviousExerciseNote[]>;
 }
 
 export interface Workout {
@@ -80,7 +90,6 @@ export interface WorkoutExercise {
   targetSets: number;
   exercise: Exercise;
   is_unilateral?: boolean;
-  notes: string | null;
 }
 
 export interface Exercise {
@@ -265,7 +274,6 @@ export type UserContextData = {
       exerciseId: string;
       targetSets: number;
       is_unilateral: boolean;
-      notes?: string;
     }[],
   ) => Promise<any>;
   adjustVolume: (mesoID: string, payload: newMesoWithAI) => Promise<any>;
@@ -298,7 +306,6 @@ export type UserContextData = {
       newExerciseId: string;
       targetSets: number;
       is_unilateral?: boolean;
-      notes?: string | null;
     },
   ) => Promise<any>;
   reorderExercisesInWorkout: (
@@ -319,7 +326,6 @@ export type UserContextData = {
             newExerciseId: string;
             targetSets: number;
             is_unilateral?: boolean;
-            notes?: string | null;
           }
         | { type: "REORDER"; orderedExerciseIds: string[] }
         | {
@@ -327,8 +333,13 @@ export type UserContextData = {
             exerciseId: string;
             targetSets: number;
             is_unilateral?: boolean;
-            notes?: string | null;
           };
     },
   ) => Promise<any>;
+  upsertExerciseNote: (
+    microCycleId: string,
+    workoutId: string,
+    exerciseId: string,
+    notes: string | null,
+  ) => Promise<{ notesMap: Record<string, string> }>;
 };
